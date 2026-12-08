@@ -133,3 +133,8 @@ pesato circa il 17% del capitale; il problema principale è la frequenza delle o
 
 Solo le strategie che superano tutti i criteri vengono integrate nel bot, e solo in paper trading.
 Il DCA semplice è il termine di confronto: è considerato "superato" se batte il buy & hold BTC fuori campione.
+
+### Esito (8/12/2026)
+Nessun candidato ha superato i criteri in modo significativo; dettagli e tabelle in
+[STUDIO2_REPORT.md](STUDIO2_REPORT.md). Lacuna del piano dichiarata nel report: mancava un numero
+minimo di operazioni (restano in vigore i criteri generali di ATLAS: ≥ 30 operazioni fuori campione).

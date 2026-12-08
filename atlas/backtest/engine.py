@@ -45,6 +45,7 @@ class BacktestConfig:
     limits: RiskLimits = field(default_factory=RiskLimits)
     management: ManagementParams = field(default_factory=ManagementParams)
     market_symbol: str | None = None
+    max_entries_per_month: int | None = None   # ricerca: limite ai nuovi ingressi per mese di calendario
     rules: dict[str, MarketRules] = field(default_factory=dict)
 
 
@@ -124,6 +125,7 @@ class Backtester:
         trades: list[dict] = []
         equity_rows: list[tuple] = []
         decisions = {"ENTER": 0, "SKIP": 0}
+        entries_by_month: dict[tuple[int, int], int] = {}
         hcache: dict = cache["snaps"] if cache is not None else {}
         last_close: dict[str, float] = {}
 
@@ -298,9 +300,14 @@ class Backtester:
                 ctx = MarketContext(sym, snap, hsnap, market=market_snap, spread_pct=cfg.spread_pct)
                 rules = cfg.rules.get(sym, MarketRules(sym, min_cost=0.5))
                 corr = self._correlations(prep, sym, [x for x in positions if x not in pending_exits], i, ts)
+                month = (now.year, now.month)
+                if cfg.max_entries_per_month is not None and entries_by_month.get(month, 0) >= cfg.max_entries_per_month:
+                    decisions["SKIP"] = decisions.get("SKIP", 0) + 1
+                    continue
                 d = self.engine.decide_entry(ctx, state, rules, now, correlations=corr)
                 decisions[d.action.value] = decisions.get(d.action.value, 0) + 1
                 if d.action.value == "ENTER":
+                    entries_by_month[month] = entries_by_month.get(month, 0) + 1
                     pending_entries[sym] = (d.signal, d.risk, d.score, snap.regime)
                     # aggiorna lo stato per le decisioni successive nello stesso istante
                     state.positions.append(OpenPositionView(sym, d.risk.quantity, d.signal.entry_price, d.signal.entry_price, d.signal.stop_loss))

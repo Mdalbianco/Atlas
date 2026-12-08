@@ -84,6 +84,30 @@ Scelta motivata in [HOSTING.md](HOSTING.md). Tempo: ~20 minuti.
 Da quel momento ATLAS gira anche con l'iPad spento, si riavvia da solo dopo crash o riavvii della VM
 e salva un backup del database ogni giorno.
 
+## B2. Avviso se ATLAS smette di funzionare (healthchecks.io, gratuito)
+
+Un processo fermo non può mandare messaggi: per accorgersene serve un servizio esterno che riceve un
+segnale da ATLAS a ogni ciclo (ogni 5 minuti) e ti avvisa quando smette di arrivare.
+
+1. Su **healthchecks.io** crea un account gratuito (piano "Hobbyist").
+2. **Add Check** → nome "ATLAS", **Period: 5 minutes**, **Grace: 20 minutes** → Save.
+3. Copia l'indirizzo di ping del check (formato `https://hc-ping.com/…`).
+4. In **Integrations** aggiungi l'email (già attiva) e, se vuoi, **Telegram**: segui le istruzioni a schermo
+   (si apre il bot di healthchecks.io su Telegram, distinto dal tuo bot ATLAS).
+5. Inserisci l'indirizzo in ATLAS come `ATLAS_HEARTBEAT_URL`:
+   - sul server: nel file `~/atlas/.env` (`nano ~/atlas/.env`), poi `bash ~/atlas/deploy/update.sh`
+     oppure `docker compose -f ~/atlas/deploy/docker-compose.yml up -d`;
+   - nel Codespace: come Codespaces Secret con quel nome, poi riavvio del Codespace.
+6. Verifica: dopo qualche minuto il check su healthchecks.io diventa verde ("up").
+
+Cosa ricevi: un avviso se per 25 minuti non arrivano segnali (processo fermo, server spento, rete
+assente) e subito se ATLAS segnala un problema esplicito (serie di cicli falliti). Quando fermi ATLAS
+di proposito, metti in pausa il check (Pause) per non ricevere l'avviso.
+
+**Riavvio automatico.** Oltre al riavvio dopo un crash, ATLAS ha un *watchdog*: se un ciclo resta
+bloccato più di 20 minuti (`ATLAS_WATCHDOG_SECONDS`), ti avvisa su Telegram ("Riavvio automatico") e si
+riavvia da solo sul server (Docker). Nel Codespace non c'è nessuno che lo riavvii: va rilanciato a mano.
+
 ## C. Manutenzione
 
 | Operazione | Comando (nella finestra SSH) |

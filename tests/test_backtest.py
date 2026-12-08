@@ -103,3 +103,16 @@ def test_shared_cache_gives_identical_results(data):
     cached = Backtester(strategies, cfg).run(data, cache=cache)
     pd.testing.assert_frame_equal(plain.trades, cached.trades)
     pd.testing.assert_frame_equal(plain.equity, cached.equity)
+
+
+def test_monthly_entry_cap(data):
+    from dataclasses import replace
+
+    strategies = build_strategies(["trend_pullback", "breakout"])
+    free = Backtester(strategies, BacktestConfig(min_score=50)).run(data)
+    capped = Backtester(strategies, BacktestConfig(min_score=50, max_entries_per_month=1)).run(data)
+    if free.trades.empty:
+        pytest.skip("nessuna operazione")
+    months = pd.to_datetime(capped.trades.entry_ts, unit="ms").dt.to_period("M")
+    assert months.value_counts().max() <= 2        # 1 decisione al mese (+ eventuale esecuzione al confine del mese)
+    assert len(capped.trades) <= len(free.trades)

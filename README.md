@@ -1,7 +1,7 @@
 # ATLAS
 
 Sistema algoritmico di **analisi e paper trading** di criptovalute sul mercato spot di **Kraken**,
-controllabile da **Telegram**. Versione 1.1.2.
+controllabile da **Telegram**. Versione 1.2.0.
 
 > ⚠️ ATLAS opera **solo in simulazione** (paper trading). Il trading reale non è implementato e non è
 > attivabile (vedi [docs/LIVE_TRADING_POLICY.md](docs/LIVE_TRADING_POLICY.md)). Nessun rendimento è garantito.
@@ -87,6 +87,7 @@ Operazione SIMULATA (paper trading): nessun denaro reale è stato usato.
 | [docs/GUIDA_IPAD.md](docs/GUIDA_IPAD.md) | **guida passo-passo da iPad**: Codespaces, server 24/7, Telegram |
 | [docs/MIGRAZIONE.md](docs/MIGRAZIONE.md) | aggiornare il Codespace e passare al server, blocco per blocco |
 | [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md) | piano di ricerca su 2–3 anni e timeframe 4h |
+| [docs/STUDIO2_REPORT.md](docs/STUDIO2_REPORT.md) | DCA, DCA potenziato, grid e strategie 4h/1d: risultati e conclusioni |
 | [docs/HOSTING.md](docs/HOSTING.md) | confronto hosting con costi e limiti verificati |
 | [docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md) | risultati della validazione su dati reali Kraken |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | installazione, deployment, monitoraggio, backup, sicurezza |

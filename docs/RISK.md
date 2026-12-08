@@ -38,15 +38,17 @@ limite di correlazione; infine arrotondata al passo dell'exchange e confrontata 
 
 ## Il problema del capitale piccolo (100 €)
 
-Costi simulati per lato: commissione taker 0,40% (livello base Kraken Pro) + metà spread
-0,05% + slippage 0,05% = **0,50%**, quindi **~1% andata e ritorno**.
+Commissioni reali Kraken Pro **livello 1** (volume a 30 giorni < 2.500 $, verificate l'8/12/2026 su
+kraken.com/pro/fees): **taker 0,80%**, maker 0,40%. Costi simulati per lato con ordini a mercato:
+0,80% + metà spread 0,05% + slippage 0,05% = **0,90%**, quindi **~1,8% andata e ritorno**.
+(Fino alla v1.1.2 ATLAS usava 0,40% taker: il paper trading era troppo ottimistico.)
 
 | Stop dall'ingresso | Target 2,5R lordi diventano… | Costi / rischio | Controvalore posizione (rischio 1 €) |
 |---|---|---|---|
-| 1,5% | 1,10 R netti | 40% | ~40 € |
-| 2,0% | 1,33 R netti | 33% | ~34 € |
-| 3,0% | 1,62 R netti | 25% | ~25 € |
-| 4,0% | 1,80 R netti | 20% | ~20 € |
+| 1,5% | 0,58 R netti | 55% | ~30 € |
+| 2,0% | 0,83 R netti | 48% | ~26 € |
+| 3,0% | 1,18 R netti | 38% | ~21 € |
+| 4,0% | 1,41 R netti | 31% | ~17 € |
 
 (Valori calcolati con `atlas/risk/costs.py`.)
 

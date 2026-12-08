@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2.0 — 2026-12-08 — Affidabilità 24/7 e studio sulle strategie a bassa frequenza
+
+Sempre e solo paper trading: nessuna parte relativa al live è stata toccata.
+
+### Affidabilità
+- **Heartbeat esterno** (healthchecks.io, facoltativo: `ATLAS_HEARTBEAT_URL`): un segnale a ogni ciclo
+  riuscito, segnale di errore dopo una serie di cicli falliti. Avvisa anche se il processo o il server
+  sono fermi.
+- **Watchdog**: ciclo bloccato oltre `ATLAS_WATCHDOG_SECONDS` (20 min) o thread dei cicli morto →
+  avviso Telegram e riavvio (Docker/systemd). Secondo livello: `healthcheck --restart-if-stale`.
+- **Interruzioni lunghe**: al riavvio le candele orarie perse vengono riesaminate in ordine; stop e
+  target applicati al prezzo e all'ora in cui sarebbero scattati.
+- **Messaggio Telegram all'arresto ordinato.**
+- **Commissioni reali** Kraken Pro livello 1 come predefinite: taker 0,80%, maker 0,40% (prima 0,40%
+  taker: il paper era troppo ottimistico).
+
+### Ricerca
+- Simulatori di DCA, DCA potenziato e grid trading (`atlas/research/accumulation.py`), studio completo
+  (`python -m atlas.research.study2`), limite di ingressi al mese nel backtest.
+- Dati reali nel repository: 2 anni di candele giornaliere Kraken e candele orarie fino all'8/12/2026.
+- Risultato: nessuna strategia supera la validazione in modo significativo (docs/STUDIO2_REPORT.md);
+  nessuna nuova strategia integrata nel bot.
+
 ## 1.1.2 — 2026-12-08 — Gestione sicura delle credenziali
 
 Nessuna modifica alla logica di trading.

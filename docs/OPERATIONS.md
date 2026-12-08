@@ -94,6 +94,11 @@ Per ripartire da zero con un nuovo capitale virtuale: fermare ATLAS e spostare/r
 | Errore imprevisto nel codice | **arresto di sicurezza** + notifica; posizioni aperte ancora gestite |
 | Riavvio / crash del processo | stato ripreso dal database; nessuna candela rivalutata; nessun ordine duplicato; Docker/systemd riavviano il processo |
 | Seconda istanza avviata per errore | rifiutata all'avvio (lock sul file `data/atlas.lock`) |
+| Ciclo bloccato (es. rete appesa) | watchdog interno: avviso Telegram e uscita con codice 70 dopo `ATLAS_WATCHDOG_SECONDS`; Docker/systemd riavviano |
+| Processo bloccato del tutto | il controllo di salute Docker (`healthcheck --restart-if-stale`, con `init: true`) termina il processo; Docker lo riavvia |
+| Processo o server fermi | avviso dal servizio esterno di heartbeat (healthchecks.io), vedi GUIDA_IPAD.md §B2 |
+| Interruzione più lunga di ~5 ore con posizioni aperte | al riavvio le candele orarie perse vengono riesaminate: stop e target applicati al prezzo e all'ora in cui sarebbero scattati |
+| Arresto ordinato | messaggio Telegram "ATLAS arrestato in modo ordinato" |
 | Telegram non raggiungibile | il trading simulato continua; le notifiche falliscono senza bloccare il ciclo |
 
 ## 8. Sicurezza: checklist

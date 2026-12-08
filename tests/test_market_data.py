@@ -118,8 +118,14 @@ def test_repository_research_data_is_valid():
     """I dati reali salvati nel repository sono leggibili, completi e coerenti."""
     from pathlib import Path
 
-    files = sorted(Path(__file__).parents[1].glob("research/data/*_EUR_1h_*.csv.gz"))
-    assert len(files) == 3
-    for f in files:
+    root = Path(__file__).parents[1] / "research" / "data"
+    year = sorted(root.glob("*_EUR_1h_2025-10-31_2026-10-31.csv.gz"))
+    assert len(year) == 3
+    for f in year:
         df, rep = clean_and_validate(load_csv(f), "1h")
         assert len(df) == 8755 and rep.gaps <= 1
+    daily = sorted(root.glob("*_EUR_1d_kraken_*.csv.gz"))
+    assert len(daily) == 3
+    for f in daily:
+        df, rep = clean_and_validate(load_csv(f), "1d")
+        assert len(df) >= 700 and rep.gaps == 0

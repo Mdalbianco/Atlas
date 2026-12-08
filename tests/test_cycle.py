@@ -30,7 +30,7 @@ def env(settings):
     m = SyntheticMarket({"BTC/EUR": 60000.0, "ETH/EUR": 3000.0}, bars=1300, seed=3)
     ts = m.data["BTC/EUR"].timestamp.tolist()
     clock = Clock(0)
-    s = replace(settings, watchlist=("BTC/EUR", "ETH/EUR"), min_score=0.0)
+    s = replace(settings, watchlist=("BTC/EUR", "ETH/EUR"), min_score=0.0, taker_fee_pct=0.40)   # meccanica del ciclo, non costi
     notifier = NullNotifier()
 
     def at(i):

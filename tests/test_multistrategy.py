@@ -201,7 +201,7 @@ def test_shadow_books_keep_capital_trades_and_stats_separate(settings):
     ts = m.data["BTC/EUR"].timestamp.tolist()
     clock = Clock(0)
     s = replace(settings, watchlist=("BTC/EUR", "ETH/EUR"), require_validation=True, shadow_strategies=True,
-                strategies=("trend_pullback", "breakout"), min_score=0.0)
+                strategies=("trend_pullback", "breakout"), min_score=0.0, taker_fee_pct=0.40)   # meccanica, non costi
     notifier = NullNotifier()
     a = Atlas(s, source=m, notifier=notifier, clock=clock)
     busy = next(b for b in a.cycle.shadow_books if b.name == "trend_pullback")

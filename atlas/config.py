@@ -25,7 +25,7 @@ class ConfigError(ValueError):
     """Configurazione non valida."""
 
 
-SECRET_FIELDS = {"kraken_api_key", "kraken_api_secret", "telegram_token"}
+SECRET_FIELDS = {"kraken_api_key", "kraken_api_secret", "telegram_token", "heartbeat_url"}
 
 # Nomi UFFICIALI delle variabili con credenziali: questo è l'unico file che le legge.
 CREDENTIAL_ENV = ("KRAKEN_API_KEY", "KRAKEN_API_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")
@@ -103,8 +103,8 @@ class Settings:
 
     # --- Capitale e costi (paper) ------------------------------------------
     initial_capital: float = 100.0
-    taker_fee_pct: float = 0.40   # Kraken Pro, livello base (taker)
-    maker_fee_pct: float = 0.25
+    taker_fee_pct: float = 0.80   # Kraken Pro livello 1 (volume 30 gg < 2.500 $): taker 0,80%
+    maker_fee_pct: float = 0.40   # maker 0,40% (fonte: kraken.com/pro/fees, verificata 08/12/2026)
     slippage_pct: float = 0.05
     default_spread_pct: float = 0.10  # usato se il book non è disponibile
     min_order_cost: float = 5.0       # minimo di sicurezza in valuta quotata
@@ -147,6 +147,8 @@ class Settings:
     cycle_interval_seconds: int = 300
     daily_report_hour_utc: int = 20
     weekly_report_weekday: int = 6     # 0 = lunedì … 6 = domenica
+    heartbeat_url: str | None = field(default=None, repr=False)   # es. URL di ping di healthchecks.io
+    watchdog_seconds: int = 1200       # un ciclo bloccato oltre questo tempo → riavvio
     backup_keep: int = 14              # backup giornalieri del database conservati
 
     # --- Telegram -----------------------------------------------------------
@@ -213,6 +215,10 @@ class Settings:
                 "ATLAS_CANDLES_LIMIT deve essere tra 600 e 720: con meno candele l'EMA200 non converge "
                 "e l'analisi live diverge dal backtest (720 è il massimo restituito da Kraken)"
             )
+        if self.heartbeat_url and not self.heartbeat_url.startswith("https://"):
+            errors.append("ATLAS_HEARTBEAT_URL deve iniziare con https:// (es. https://hc-ping.com/...)")
+        if self.watchdog_seconds < max(300, 2 * self.cycle_interval_seconds):
+            errors.append("ATLAS_WATCHDOG_SECONDS deve essere almeno 300 e almeno il doppio dell'intervallo dei cicli")
         if self.cycle_interval_seconds < 30:
             errors.append("ATLAS_CYCLE_INTERVAL_SECONDS deve essere >= 30 (rate limit Kraken)")
         if self.telegram_token and not self.telegram_chat_id:
@@ -287,7 +293,7 @@ KNOWN_ENV = {
     "ATLAS_CORRELATION_THRESHOLD", "ATLAS_MAX_SPREAD_PCT", "ATLAS_MAX_BAR_MOVE_ATR", "ATLAS_MAX_DATA_AGE_MINUTES",
     "ATLAS_MAX_CONSECUTIVE_ERRORS", "ATLAS_TRAILING_ACTIVATION_R", "ATLAS_TRAILING_ATR_MULTIPLE",
     "ATLAS_TIME_STOP_BARS", "ATLAS_CYCLE_INTERVAL_SECONDS", "ATLAS_DAILY_REPORT_HOUR_UTC",
-    "ATLAS_WEEKLY_REPORT_WEEKDAY", "ATLAS_BACKUP_KEEP", "ATLAS_EXCHANGE_TIMEOUT_MS", "ATLAS_EXCHANGE_MAX_RETRIES",
+    "ATLAS_WEEKLY_REPORT_WEEKDAY", "ATLAS_BACKUP_KEEP", "ATLAS_HEARTBEAT_URL", "ATLAS_WATCHDOG_SECONDS", "ATLAS_EXCHANGE_TIMEOUT_MS", "ATLAS_EXCHANGE_MAX_RETRIES",
 }
 
 
@@ -317,8 +323,8 @@ def load_settings(env_file: str | None = ".env") -> Settings:
             for s in _list("ATLAS_WATCHLIST", ["BTC/EUR", "ETH/EUR", "SOL/EUR"])
         ),
         initial_capital=_float("ATLAS_INITIAL_CAPITAL", 100.0),
-        taker_fee_pct=_float("ATLAS_TAKER_FEE_PCT", 0.40),
-        maker_fee_pct=_float("ATLAS_MAKER_FEE_PCT", 0.25),
+        taker_fee_pct=_float("ATLAS_TAKER_FEE_PCT", 0.80),
+        maker_fee_pct=_float("ATLAS_MAKER_FEE_PCT", 0.40),
         slippage_pct=_float("ATLAS_SLIPPAGE_PCT", 0.05),
         default_spread_pct=_float("ATLAS_DEFAULT_SPREAD_PCT", 0.10),
         min_order_cost=_float("ATLAS_MIN_ORDER_COST", 5.0),
@@ -351,6 +357,8 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         cycle_interval_seconds=_int("ATLAS_CYCLE_INTERVAL_SECONDS", 300),
         daily_report_hour_utc=_int("ATLAS_DAILY_REPORT_HOUR_UTC", 20),
         weekly_report_weekday=_int("ATLAS_WEEKLY_REPORT_WEEKDAY", 6),
+        heartbeat_url=_env("ATLAS_HEARTBEAT_URL"),
+        watchdog_seconds=_int("ATLAS_WATCHDOG_SECONDS", 1200),
         backup_keep=_int("ATLAS_BACKUP_KEEP", 14),
         telegram_token=_env("TELEGRAM_BOT_TOKEN"),
         telegram_chat_id=_env("TELEGRAM_CHAT_ID"),

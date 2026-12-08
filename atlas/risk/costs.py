@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class CostModel:
-    fee_pct: float = 0.40        # commissione per lato (taker)
+    fee_pct: float = 0.80        # commissione per lato (taker, Kraken Pro livello 1)
     slippage_pct: float = 0.05   # per lato
     spread_pct: float = 0.10     # spread totale bid/ask
 

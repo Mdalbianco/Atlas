@@ -91,6 +91,12 @@ def cmd_healthcheck(args) -> int:
     working = errors < max_errors
     state = "OK" if alive and working else ("NON AGGIORNATO" if not alive else f"DEGRADATO ({errors} cicli consecutivi falliti)")
     print(f"heartbeat {age:.0f}s fa — {state}; halted={db.get_state('halted', False)}")
+    if getattr(args, "restart_if_stale", False) and age > s.watchdog_seconds + s.cycle_interval_seconds:
+        # processo bloccato al punto che anche il watchdog interno è fermo: arresto forzato,
+        # Docker lo riavvia (richiede `init: true` nel compose, altrimenti il PID 1 ignora il segnale)
+        from atlas.ops import kill_stuck_instance
+
+        print(kill_stuck_instance(s.data_dir))
     return 0 if alive and working else 1
 
 
@@ -330,7 +336,9 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("symbol")
     p.set_defaults(func=cmd_analyze)
     sub.add_parser("status", help="stato e performance").set_defaults(func=cmd_status)
-    sub.add_parser("healthcheck", help="verifica heartbeat").set_defaults(func=cmd_healthcheck)
+    p = sub.add_parser("healthcheck", help="verifica heartbeat")
+    p.add_argument("--restart-if-stale", action="store_true", help="termina il processo ATLAS se è bloccato da troppo tempo (per Docker)")
+    p.set_defaults(func=cmd_healthcheck)
     sub.add_parser("backup", help="backup verificato dei database").set_defaults(func=cmd_backup)
     p = sub.add_parser("doctor", help="diagnosi completa dell'installazione (senza mostrare segreti)")
     p.add_argument("--offline", action="store_true", help="salta i controlli di rete")

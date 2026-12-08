@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 
 from atlas.analysis.snapshot import Snapshot, build_snapshot
 from atlas.data.exchange import ExchangeUnavailable, MarketDataSource
-from atlas.data.market_data import DataQualityError, MarketDataService
+from atlas.data.market_data import DataQualityError, MarketDataService, timeframe_ms
 from atlas.domain import Action, ExitReason
 from atlas.engine.account import PaperAccount
 from atlas.engine.analyzer import Analyzer, SymbolAnalysis, correlations
@@ -289,6 +289,12 @@ class TradingCycle:
             if intrabar is not None:
                 intrabar[sym] = rows
         spread = analysis.ticker.get("spread_pct") if analysis else None
+        # 0) recupero dopo un'interruzione più lunga della finestra a 5 minuti (~5 ore)
+        if analysis is not None and rows and checked_ms < int(rows[0][0]) - 300_000:
+            closed, pos = self._replay_missed_bars(book, pos, analysis, int(rows[0][0]), spread)
+            if closed is not None:
+                return closed
+            checked_ms = max(checked_ms, int(rows[0][0]) - 300_000)
         last_ts = checked_ms
         for ts, o, h, l, c, _v in rows:
             if ts < checked_ms - 300_000 or ts < opened_ms - 300_000:
@@ -332,6 +338,49 @@ class TradingCycle:
             fresh = book.db.position(pos["id"])
             return account.close_position(fresh, ticker_last, exit_signal.reason, exit_signal.detail, spread, now)
         return None
+
+    def _replay_missed_bars(self, book: Book, pos: dict, analysis: SymbolAnalysis, covered_from_ms: int, spread) -> tuple[dict | None, dict]:
+        """Riesamina le candele orarie non coperte dai dati a 5 minuti (ATLAS era fermo).
+
+        Per ogni candela, in ordine: stop/target su minimo e massimo (stop prima del target,
+        come nel backtest), poi aggiornamento del trailing stop e invalidazione alla chiusura.
+        L'uscita viene registrata al prezzo e all'ora in cui sarebbe avvenuta, non al riavvio,
+        così il paper trading non risulta più ottimistico della realtà.
+        """
+        tf = timeframe_ms(self.s.timeframe)
+        opened_ms = int(datetime.fromisoformat(pos["opened_at"]).timestamp() * 1000)
+        df = analysis.primary_df
+        missed = df[(df["timestamp"] >= opened_ms) & (df["timestamp"] > int(pos.get("last_bar_ts") or 0)) & (df["timestamp"] < covered_from_ms)]
+        if missed.empty:
+            return None, pos
+        strategy = book.strategies.get(pos["strategy"]) or next((s for s in self.candidates if s.name == pos["strategy"]), None)
+        work = dict(pos)
+        updates: dict = {}
+        book.db.log_event("gap_replay", f"{pos['symbol']}: riesame di {len(missed)} candele perse durante l'interruzione", data={"position_id": pos["id"]})
+        for idx in missed.index:
+            bar = df.loc[idx]
+            bar_end = datetime.fromtimestamp((int(bar["timestamp"]) + tf) / 1000, tz=timezone.utc)
+            ex = check_stop_target(work, float(bar["open"]), float(bar["high"]), float(bar["low"]))
+            if ex:
+                if updates:
+                    book.db.update_position(pos["id"], **updates)
+                fresh = book.db.position(pos["id"])
+                fresh.update({k: v for k, v in work.items() if k in ("stop_loss", "trailing_active", "highest_price")})
+                return book.account.close_position(fresh, ex.reference_price, ex.reason, ex.detail + " (rilevato al riavvio dopo un'interruzione)", spread, bar_end), work
+            view = df.loc[:idx]
+            if len(view) < 210:
+                continue
+            snap = build_snapshot(pos["symbol"], self.s.timeframe, view, self.s.max_bar_move_atr, enriched=view)
+            upd, ex = on_bar_close(work, snap, float(bar["high"]), strategy, self.mgmt)
+            work.update(upd)
+            updates.update(upd)
+            if ex:
+                book.db.update_position(pos["id"], **updates)
+                fresh = book.db.position(pos["id"])
+                return book.account.close_position(fresh, float(bar["close"]), ex.reason, ex.detail + " (rilevato al riavvio dopo un'interruzione)", spread, bar_end), work
+        if updates:
+            book.db.update_position(pos["id"], **updates)
+        return None, book.db.position(pos["id"])
 
     # ------------------------------------------------------------------
     def close_manually(self, symbol: str) -> dict | None:

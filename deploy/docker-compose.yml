@@ -8,6 +8,7 @@ services:
         BASE_IMAGE: ${ATLAS_BASE_IMAGE:-python:3.12-slim}
     container_name: atlas
     restart: unless-stopped          # riavvio automatico dopo crash o reboot del server
+    init: true                       # processo init leggero: permette al controllo di salute di terminare un ATLAS bloccato
     stop_grace_period: 90s           # tempo per terminare il ciclo in corso
     env_file: ../.env          # segreti solo qui (file escluso da Git)
     environment:

@@ -180,3 +180,33 @@ def restore_state(data_dir: str | Path, archive: str | Path) -> dict:
                     if not verify_backup(dest):
                         raise ValueError(f"database corrotto nell'archivio: {m.name}")
     return manifest
+
+
+def kill_stuck_instance(data_dir: str | Path, kill=None) -> str:
+    """Termina (SIGKILL) l'istanza registrata nel file di lock se è bloccata.
+
+    Il PID viene letto da ``data/atlas.lock`` e il lock deve risultare ancora tenuto:
+    non si colpisce mai un processo a caso.
+    """
+    import fcntl
+    import signal
+
+    lock = Path(data_dir) / "atlas.lock"
+    if not lock.exists():
+        return "nessuna istanza registrata"
+    with open(lock, "a+", encoding="utf-8") as fh:
+        try:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            return "nessuna istanza in esecuzione"
+        except BlockingIOError:
+            pass
+        fh.seek(0)
+        info = fh.read()
+    try:
+        pid = int(info.split("pid=")[1].split()[0])
+    except (IndexError, ValueError):
+        return "PID non leggibile dal file di lock"
+    (kill or os.kill)(pid, signal.SIGKILL)
+    log.critical("istanza bloccata terminata per il riavvio", extra={"data": {"pid": pid}})
+    return f"istanza bloccata (pid {pid}) terminata: verrà riavviata"

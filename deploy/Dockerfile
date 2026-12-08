@@ -15,5 +15,5 @@ RUN mkdir -p /app/data && chown -R atlas:atlas /app
 USER atlas
 
 VOLUME ["/app/data"]
-HEALTHCHECK --interval=5m --timeout=20s --start-period=10m --retries=3 CMD ["python", "-m", "atlas", "healthcheck"]
+HEALTHCHECK --interval=5m --timeout=20s --start-period=10m --retries=3 CMD ["python", "-m", "atlas", "healthcheck", "--restart-if-stale"]
 CMD ["python", "-m", "atlas", "run"]

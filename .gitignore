@@ -2,12 +2,31 @@
 __pycache__/
 *.py[cod]
 *.pyo
+.pytest_cache/
+.venv/
+venv/
 
-# Ambiente
+# Segreti — MAI su Git
 .env
+.env.*
+!.env.example
+*.key
+*.pem
 
-# VS Code
+# Dati di runtime e personali (database dei portafogli, log, storici scaricati, report, export)
+/data/
+data/*.json
+*.sqlite
+*.sqlite3
+atlas-export*.tar.gz
+/atlas-backup-*/
+/logs/
+/reports/
+*.db
+*.db-wal
+*.db-shm
+
+# Editor / OS
 .vscode/
-
-# macOS
+.idea/
 .DS_Store

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.2 — 2026-12-08 — Gestione sicura delle credenziali
+
+Nessuna modifica alla logica di trading.
+
+- Nomi coerenti: `TELEGRAM_TOKEN` rinominato in **`TELEGRAM_BOT_TOKEN`** (con `KRAKEN_API_KEY`,
+  `KRAKEN_API_SECRET`, `TELEGRAM_CHAT_ID`); il vecchio nome non è più letto e, se presente, ATLAS
+  spiega come rinominarlo.
+- Credenziali lette solo da variabili d'ambiente in `atlas/config.py` (test che lo verifica).
+- `python -m atlas run` si ferma con messaggi chiari ("Manca TELEGRAM_BOT_TOKEN: aggiungila in
+  GitHub → Settings → Codespaces → Secrets …") invece di avviarsi senza bot o andare in errore.
+- Valori finti in `.env.example`, rifiutati se lasciati invariati; chiavi Kraken facoltative e commentate.
+- `.gitignore` esteso (dati personali, export, backup); test che verificano esclusioni e assenza di `__pycache__` tracciati.
+
 ## 1.1.1 — 2026-10-31
 
 Nessuna modifica alla logica delle strategie (restano 1.0.0, tutte respinte e in portafoglio ombra).

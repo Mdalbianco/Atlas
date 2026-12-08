@@ -151,9 +151,9 @@ def test_unknown_atlas_variable_stops_startup(monkeypatch):
 
 
 def test_ambiguous_telegram_or_kraken_config_rejected():
-    with pytest.raises(ConfigError, match="ambigua"):
+    with pytest.raises(ConfigError, match="Manca TELEGRAM_ALLOWED_USERS"):
         Settings(telegram_token="1:x", telegram_chat_id="1").validate()
-    with pytest.raises(ConfigError, match="insieme"):
+    with pytest.raises(ConfigError, match="Manca KRAKEN_API_SECRET"):
         Settings(kraken_api_key="k").validate()
     with pytest.raises(ConfigError, match="sconosciuta"):
         Settings(strategies=("magia",)).validate()

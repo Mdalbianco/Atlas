@@ -117,5 +117,5 @@ nel Codespace: fermalo.
 lì. Per prove nel Codespace usa una cartella dati separata e Telegram disattivato, così nessun messaggio
 si confonde con quelli del server:
 ```bash
-cd /workspaces/Atlas && ATLAS_DATA_DIR=/tmp/atlas-prove TELEGRAM_TOKEN= TELEGRAM_CHAT_ID= TELEGRAM_ALLOWED_USERS= TELEGRAM_ADMIN_USERS= python -m atlas cycle
+cd /workspaces/Atlas && ATLAS_DATA_DIR=/tmp/atlas-prove TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= TELEGRAM_ALLOWED_USERS= TELEGRAM_ADMIN_USERS= python -m atlas cycle
 ```

@@ -99,7 +99,7 @@ def run_checks(settings, network: bool = True, source=None) -> list[Check]:
     if env_file.exists():
         mode = env_file.stat().st_mode & 0o777
         out.append(Check("Permessi .env", mode & 0o077 == 0, f"{oct(mode)}" + ("" if mode & 0o077 == 0 else " — consigliato: chmod 600 .env"), warn=mode & 0o077 != 0))
-    out.append(Check("Telegram configurato", s.telegram_enabled, "sì" if s.telegram_enabled else "no (TELEGRAM_TOKEN/TELEGRAM_CHAT_ID mancanti)", warn=not s.telegram_enabled))
+    out.append(Check("Telegram configurato", s.telegram_enabled, "sì" if s.telegram_enabled else "no (TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID mancanti)", warn=not s.telegram_enabled))
     out.append(Check("Utenti autorizzati", bool(s.telegram_allowed_users | s.telegram_admin_users),
                      f"{len(s.telegram_allowed_users | s.telegram_admin_users)} ID ({len(s.telegram_admin_users)} admin)", warn=not (s.telegram_allowed_users | s.telegram_admin_users)))
     out.append(Check("Chiavi Kraken", True, "presenti (solo lettura saldo)" if s.kraken_api_key else "assenti (non necessarie)"))

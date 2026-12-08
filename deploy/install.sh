@@ -30,7 +30,7 @@ echo "==> 3/5 Configurazione"
 if [ ! -f .env ]; then
   cp .env.example .env
   chmod 600 .env
-  echo "Creato $DIR/.env (permessi 600). Inserisci TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_ALLOWED_USERS, TELEGRAM_ADMIN_USERS:"
+  echo "Creato $DIR/.env (permessi 600). Inserisci TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_ALLOWED_USERS, TELEGRAM_ADMIN_USERS:"
   echo "   nano $DIR/.env"
   echo "poi rilancia: bash $DIR/deploy/install.sh"
   exit 0

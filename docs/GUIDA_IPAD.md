@@ -5,6 +5,27 @@ Tutto si fa dal browser (Safari) e dall'app Telegram. Non serve un computer.
 > **Aggiornamento del Codespace e passaggio al server**: la procedura blocco per blocco è in
 > [MIGRAZIONE.md](MIGRAZIONE.md). Questa pagina resta il riferimento generale.
 
+## 0. Credenziali (Codespaces Secrets)
+
+ATLAS legge le credenziali **solo da variabili d'ambiente**, in un unico punto (`atlas/config.py`).
+Nel Codespace le variabili si creano come **Codespaces Secrets**: GitHub → foto profilo → **Settings** →
+**Codespaces** → **Secrets** → **New secret**, scegliendo il repository `Mdalbianco/Atlas` in
+"Repository access". Nomi esatti:
+
+| Nome | Obbligatorio | Valore |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | sì | token del bot da @BotFather |
+| `TELEGRAM_CHAT_ID` | sì | il tuo ID numerico (da @userinfobot) |
+| `TELEGRAM_ALLOWED_USERS` | sì | il tuo ID numerico (più ID separati da virgola) |
+| `TELEGRAM_ADMIN_USERS` | consigliato | il tuo ID numerico (serve per /pausa, /riprendi, /chiudi, /config) |
+| `KRAKEN_API_KEY`, `KRAKEN_API_SECRET` | no | solo per vedere il saldo reale con /saldo; chiave con il SOLO permesso "Query Funds" |
+
+Dopo aver creato o modificato un secret il Codespace **va fermato e riavviato** (github.com/codespaces →
+⋯ → Stop codespace, poi riaprirlo): i secret vengono letti solo all'avvio. Verifica con
+`python -m atlas doctor`. Se manca qualcosa, ATLAS si ferma con un messaggio del tipo
+"Manca TELEGRAM_BOT_TOKEN: aggiungila in GitHub → Settings → Codespaces → Secrets".
+Il vecchio nome `TELEGRAM_TOKEN` non è più letto: ATLAS chiede di rinominarlo.
+
 ## A. Provare e sviluppare in GitHub Codespaces
 
 1. Apri il repository su github.com → pulsante **Code** → **Codespaces** → apri il codespace sul branch
@@ -52,7 +73,7 @@ Scelta motivata in [HOSTING.md](HOSTING.md). Tempo: ~20 minuti.
    ```bash
    nano ~/atlas/.env
    ```
-   Compila `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_ALLOWED_USERS`, `TELEGRAM_ADMIN_USERS`
+   Compila `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_ALLOWED_USERS`, `TELEGRAM_ADMIN_USERS`
    (gli stessi valori del `.env` di Codespaces). Salva con Ctrl+O, Invio, Ctrl+X.
 6. **Avvia**: `bash ~/atlas/deploy/install.sh` → deve terminare con "ATLAS è attivo".
 7. **Ferma la copia in Codespaces** se era in esecuzione: due bot con lo stesso token si contendono

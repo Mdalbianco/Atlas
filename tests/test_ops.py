@@ -95,7 +95,7 @@ def test_export_restore_roundtrip(tmp_path):
     db.set_state("cash", 77.0)
     add_trade(db, 1, 0.5)
     Database(src / "shadow" / "breakout.db").set_state("cash", 91.0)
-    (src / ".env").write_text("TELEGRAM_TOKEN=segreto")
+    (src / ".env").write_text("TELEGRAM_BOT_TOKEN=segreto")
     m = export_state(src, tmp_path / "x.tar.gz")
     assert m["databases"]["atlas.db"]["positions"] == 1
     with tarfile.open(tmp_path / "x.tar.gz") as t:

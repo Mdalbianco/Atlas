@@ -1,7 +1,7 @@
 # ATLAS
 
 Sistema algoritmico di **analisi e paper trading** di criptovalute sul mercato spot di **Kraken**,
-controllabile da **Telegram**. Versione 1.1.1.
+controllabile da **Telegram**. Versione 1.1.2.
 
 > ⚠️ ATLAS opera **solo in simulazione** (paper trading). Il trading reale non è implementato e non è
 > attivabile (vedi [docs/LIVE_TRADING_POLICY.md](docs/LIVE_TRADING_POLICY.md)). Nessun rendimento è garantito.
@@ -32,7 +32,7 @@ Il sistema è progettato per **aspettare**: nella maggior parte dei cicli la dec
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest                       # suite di test, tutta offline
-cp .env.example .env                   # inserisci TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_ALLOWED_USERS, TELEGRAM_ADMIN_USERS
+cp .env.example .env                   # inserisci TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_ALLOWED_USERS, TELEGRAM_ADMIN_USERS
 python -m atlas analyze BTC            # analisi singola
 python -m atlas run                    # bot + scheduler
 ```

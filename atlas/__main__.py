@@ -33,9 +33,12 @@ def _settings():
 
 def cmd_run(args) -> int:
     from atlas.app import Atlas
+    from atlas.config import require_bot_credentials
     from atlas.runner import run_forever
 
-    run_forever(Atlas(_settings()))
+    settings = _settings()
+    require_bot_credentials(settings)   # messaggio chiaro se manca un secret, prima di avviare nulla
+    run_forever(Atlas(settings))
     return 0
 
 

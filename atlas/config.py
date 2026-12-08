@@ -27,6 +27,18 @@ class ConfigError(ValueError):
 
 SECRET_FIELDS = {"kraken_api_key", "kraken_api_secret", "telegram_token"}
 
+# Nomi UFFICIALI delle variabili con credenziali: questo è l'unico file che le legge.
+CREDENTIAL_ENV = ("KRAKEN_API_KEY", "KRAKEN_API_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")
+# Vecchi nomi non più letti: se presenti si avvisa invece di ignorarli in silenzio.
+LEGACY_ENV = {"TELEGRAM_TOKEN": "TELEGRAM_BOT_TOKEN"}
+# Marcatore dei valori finti di .env.example
+PLACEHOLDER_MARK = "INSERISCI"
+SECRET_HINT = "aggiungila in GitHub → Settings → Codespaces → Secrets (sul server: nel file .env) e riavvia"
+
+
+def missing(name: str) -> str:
+    return f"Manca {name}: {SECRET_HINT}"
+
 
 def _env(name: str, default: str | None = None) -> str | None:
     value = os.getenv(name)
@@ -203,12 +215,16 @@ class Settings:
             )
         if self.cycle_interval_seconds < 30:
             errors.append("ATLAS_CYCLE_INTERVAL_SECONDS deve essere >= 30 (rate limit Kraken)")
+        if self.telegram_token and not self.telegram_chat_id:
+            errors.append(missing("TELEGRAM_CHAT_ID"))
+        if self.telegram_chat_id and not self.telegram_token:
+            errors.append(missing("TELEGRAM_BOT_TOKEN"))
         if self.telegram_token and not (self.telegram_allowed_users or self.telegram_admin_users):
-            errors.append("TELEGRAM_TOKEN impostato ma TELEGRAM_ALLOWED_USERS/TELEGRAM_ADMIN_USERS vuoti: configurazione ambigua")
-        if bool(self.telegram_token) != bool(self.telegram_chat_id):
-            errors.append("TELEGRAM_TOKEN e TELEGRAM_CHAT_ID vanno impostati insieme")
-        if bool(self.kraken_api_key) != bool(self.kraken_api_secret):
-            errors.append("KRAKEN_API_KEY e KRAKEN_API_SECRET vanno impostati insieme (o nessuno dei due)")
+            errors.append(missing("TELEGRAM_ALLOWED_USERS") + " (senza utenti autorizzati il bot rifiuterebbe tutti: configurazione ambigua)")
+        if self.kraken_api_key and not self.kraken_api_secret:
+            errors.append(missing("KRAKEN_API_SECRET"))
+        if self.kraken_api_secret and not self.kraken_api_key:
+            errors.append(missing("KRAKEN_API_KEY"))
         from atlas.strategy.registry import STRATEGIES
 
         for name in self.strategies:
@@ -219,6 +235,38 @@ class Settings:
                 errors.append(f"Simbolo watchlist non valido: {symbol} (formato BASE/QUOTE)")
         if errors:
             raise ConfigError("Configurazione non valida:\n- " + "\n- ".join(errors))
+
+
+def require_bot_credentials(settings: "Settings") -> None:
+    """Credenziali indispensabili per avviare il bot (comando ``run``).
+
+    Le chiavi Kraken NON sono richieste: i dati di mercato sono pubblici e ATLAS non invia
+    ordini; servono solo per leggere il saldo reale con /saldo. Se ne è presente una sola,
+    ``validate`` blocca comunque l'avvio indicando quella mancante.
+    """
+    problems = []
+    if not settings.telegram_token:
+        problems.append(missing("TELEGRAM_BOT_TOKEN"))
+    if not settings.telegram_chat_id:
+        problems.append(missing("TELEGRAM_CHAT_ID"))
+    if not (settings.telegram_allowed_users or settings.telegram_admin_users):
+        problems.append(missing("TELEGRAM_ALLOWED_USERS") + " (il tuo ID numerico Telegram)")
+    if problems:
+        raise ConfigError("Il bot non può partire:\n- " + "\n- ".join(problems))
+
+
+def _check_credential_env() -> None:
+    """Vecchi nomi e valori di esempio: interruzione con un messaggio chiaro."""
+    problems = []
+    for old, new in LEGACY_ENV.items():
+        if _env(old) and not _env(new):
+            problems.append(f"La variabile {old} è stata rinominata in {new}: crea il secret {new} con lo stesso valore ed elimina {old}")
+    for name in CREDENTIAL_ENV + ("TELEGRAM_ALLOWED_USERS", "TELEGRAM_ADMIN_USERS"):
+        value = _env(name)
+        if value and PLACEHOLDER_MARK in value.upper():
+            problems.append(f"{name} contiene ancora il valore di esempio di .env.example: inserisci quello vero ({SECRET_HINT.split(' e riavvia')[0]})")
+    if problems:
+        raise ConfigError("Configurazione delle credenziali da correggere:\n- " + "\n- ".join(problems))
 
 
 def normalize_symbol(symbol: str, quote: str = "EUR") -> str:
@@ -255,6 +303,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
     unknown = sorted(k for k in os.environ if k.startswith("ATLAS_") and k not in KNOWN_ENV)
     if unknown:
         raise ConfigError("Variabili ATLAS_* non riconosciute (errore di battitura?): " + ", ".join(unknown))
+    _check_credential_env()
 
     quote = (_env("ATLAS_QUOTE_CURRENCY", "EUR") or "EUR").upper()
     settings = Settings(
@@ -303,7 +352,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         daily_report_hour_utc=_int("ATLAS_DAILY_REPORT_HOUR_UTC", 20),
         weekly_report_weekday=_int("ATLAS_WEEKLY_REPORT_WEEKDAY", 6),
         backup_keep=_int("ATLAS_BACKUP_KEEP", 14),
-        telegram_token=_env("TELEGRAM_TOKEN"),
+        telegram_token=_env("TELEGRAM_BOT_TOKEN"),
         telegram_chat_id=_env("TELEGRAM_CHAT_ID"),
         telegram_allowed_users=_int_set("TELEGRAM_ALLOWED_USERS"),
         telegram_admin_users=_int_set("TELEGRAM_ADMIN_USERS"),

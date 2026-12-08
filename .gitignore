@@ -13,8 +13,13 @@ venv/
 *.key
 *.pem
 
-# Dati di runtime (database, log, storici scaricati, report)
+# Dati di runtime e personali (database dei portafogli, log, storici scaricati, report, export)
 /data/
+data/*.json
+*.sqlite
+*.sqlite3
+atlas-export*.tar.gz
+/atlas-backup-*/
 /logs/
 /reports/
 *.db

@@ -92,3 +92,44 @@ Il file di stato si aggiorna con `--write-status` e diventa effettivo solo con u
 - Nessuna ottimizzazione su tutto il periodo con successiva "validazione" sullo stesso periodo.
 - Nessun aumento del rischio per compensare risultati deboli.
 - Nessuna promozione per un solo periodo eccezionale o per i soli risultati di backtest.
+
+---
+
+## 8. Studio 2 (dicembre 2026): strategie a bassa frequenza per capitali piccoli
+
+**Registrato PRIMA di eseguire i test.** Motivazione: nel backtest giugno–dicembre 2026 i costi hanno
+pesato circa il 17% del capitale; il problema principale è la frequenza delle operazioni.
+
+### Candidati
+1. **DCA semplice**: importo fisso ogni lunedì (ordine a mercato), nessuna vendita.
+2. **DCA potenziato**: come il DCA, ma importo × `m` quando il prezzo è sotto la media mobile a `n`
+   giorni di almeno `t`% (griglia: n ∈ {50, 100}, t ∈ {5, 10, 20}%, m ∈ {2, 3}).
+3. **Grid trading BTC/EUR**: ordini limite (maker) su livelli geometrici sotto il prezzo di partenza;
+   ogni acquisto ha la vendita un livello sopra. Distanza tra livelli **> 2 × costo di andata e ritorno**
+   (2 × 2 × 0,40% = 1,6%): griglia step ∈ {2, 3, 5}%, livelli ∈ {5, 10}; prezzo fuori intervallo per
+   7 giorni: `attendi` (mantiene le posizioni) oppure `ricentra` (sopra: si ricentra dopo aver venduto
+   tutto; sotto: vende a mercato e ricentra).
+4. **Strategie attuali su 4h e 1d** con un massimo di `k` nuovi ingressi al mese (k ∈ {2, 4}).
+
+### Regole di test
+- Commissioni Kraken Pro livello 1 (volume 30 gg < 2.500 $): **taker 0,80%, maker 0,40%**; slippage 0,05% e
+  metà spread 0,05% sugli ordini a mercato; ordini limite eseguiti al livello solo se il prezzo lo supera.
+- Ordine minimo: max(0,00005 BTC × prezzo, 5 €). Budget 300 € per periodo (ricalcolabile per 100 €).
+- Dati: candele giornaliere ufficiali Kraken 19/12/2024–08/12/2026 (rialzo fino a ~101k €, ribasso fino
+  a ~43k €, fasi laterali); candele orarie 31/10/2025–08/12/2026 per 4h e per il controllo del grid.
+- Nelle candele giornaliere l'ordine di minimo e massimo è ignoto: il grid assume **prima il massimo e
+  poi il minimo** (ipotesi prudente: nessun acquisto e vendita nella stessa giornata); sui dati orari si
+  misura quanto cambia con l'ipotesi opposta.
+- **In-sample**: primo 60% del periodo (parametri scelti solo qui). **Out-of-sample**: ultimo 40%, mai
+  usato per scegliere nulla.
+- Valutazione a valore di mercato (contanti + crypto alla chiusura), stessa regola per tutti.
+
+### Criteri di superamento (tutti obbligatori)
+1. Out-of-sample: rendimento netto ≥ DCA semplice **e** ≥ buy & hold BTC dello stesso periodo.
+2. Out-of-sample: drawdown massimo ≤ quello del buy & hold BTC.
+3. Costi totali ≤ 3% del budget.
+4. Coerenza: anche in-sample rendimento ≥ DCA semplice.
+5. Per le strategie a segnali: almeno 2 anni di dati (le versioni 4h, con 13 mesi, non possono passare).
+
+Solo le strategie che superano tutti i criteri vengono integrate nel bot, e solo in paper trading.
+Il DCA semplice è il termine di confronto: è considerato "superato" se batte il buy & hold BTC fuori campione.
